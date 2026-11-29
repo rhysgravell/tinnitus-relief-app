@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import type { AppStateStatus } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import SoundsScreen from '../../app/(tabs)/index';
 import { SoundStateProvider } from '../../context/SoundStateContext';
@@ -160,6 +162,39 @@ describe('Sounds screen', () => {
 
     await waitFor(() => expect(screen.getByText('Continue')).toBeTruthy());
     expect(screen.getByText('Last night · 42 min · timer 45m')).toBeTruthy();
+  });
+
+  it('rewords the resume card on the way back into the app, the next evening', async () => {
+    // Sounds is a tab and stays mounted. Left there after a session at ten on Saturday and
+    // picked up at nine on Sunday, the greeting reads "Good evening" both times — so nothing
+    // else on the screen moves, and the card has to read the clock again for itself.
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    let listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
+      const listener = handler as (state: AppStateStatus) => void;
+      listeners.push(listener);
+      return {
+        remove: () => {
+          listeners = listeners.filter((entry) => entry !== listener);
+        },
+      } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+
+    try {
+      jest.setSystemTime(new Date('2026-08-08T22:30:00'));
+      jest
+        .spyOn(sessions, 'getLastSession')
+        .mockResolvedValue({ ...lastSession, endedAt: new Date('2026-08-08T22:00:00').toISOString() });
+      await renderScreen();
+      expect(screen.getByText('Earlier tonight · 42 min · timer 45m')).toBeTruthy();
+
+      jest.setSystemTime(new Date('2026-08-09T21:00:00'));
+      act(() => listeners.forEach((listener) => listener('active')));
+
+      expect(screen.getByText('Last night · 42 min · timer 45m')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('resumes the remembered sound from the card', async () => {

@@ -7,6 +7,7 @@ import { ResumeCard } from '../../components/ResumeCard';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { SoundCard } from '../../components/SoundCard';
 import { useSoundStates } from '../../context/SoundStateContext';
+import { useDayClock } from '../../hooks/useDayClock';
 import { useGreeting } from '../../hooks/useGreeting';
 import { useLastSession } from '../../hooks/useLastSession';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -28,6 +29,8 @@ export default function SoundsScreen() {
   const { session } = useLastSession();
   // Read from a hook rather than the clock: this screen outlives the hour it opened in.
   const greeting = useGreeting();
+  // And the resume card's "Last night" from one too, for the same reason.
+  const now = useDayClock();
   const [filter, setFilter] = useState<SoundCategory | 'all'>('all');
 
   // Two columns with a fixed width rather than `flex: 1`, so a row holding one card leaves
@@ -57,6 +60,7 @@ export default function SoundsScreen() {
           <ResumeCard
             sound={resumable}
             session={session}
+            now={now}
             onPress={() => openSession(resumable.id)}
           />
         </View>
