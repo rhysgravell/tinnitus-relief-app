@@ -17,7 +17,11 @@ type Props = {
   sound: Sound;
   session: Session;
   onPress: () => void;
-  /** Injectable so the "Last night" wording can be tested without freezing the clock. */
+  /**
+   * What "Last night" is measured from. Sounds passes a clock that moves on at the night's
+   * turnover and on the way back into the app; reading the clock here would only update
+   * when something else redrew the card.
+   */
   now?: Date;
 };
 

@@ -1,6 +1,7 @@
 import {
   formatTimeOfDay,
   greetingFor,
+  msUntilDayLabelChanges,
   msUntilGreetingChanges,
   nightAnchor,
   NIGHT_UNTIL_HOUR,
@@ -267,5 +268,23 @@ describe('spokenTimeOfDay', () => {
   it('drops the minutes on the hour rather than saying "9:00 pm"', () => {
     // Which is how a person says it, and assistive tech reads the digits either way.
     expect(spokenTimeOfDay({ hour: 21, minute: 0 })).not.toContain(':');
+  });
+});
+
+describe('msUntilDayLabelChanges', () => {
+  const MINUTE = 60 * 1000;
+  const HOUR = 60 * MINUTE;
+
+  it('counts the small hours down to five, where the night turns over', () => {
+    expect(msUntilDayLabelChanges(at('2026-08-09T01:30:00'))).toBe(3.5 * HOUR);
+  });
+
+  it('counts the day and evening down to midnight, where the calendar day turns over', () => {
+    expect(msUntilDayLabelChanges(at('2026-08-09T21:00:00'))).toBe(3 * HOUR);
+    expect(msUntilDayLabelChanges(at('2026-08-09T05:00:00'))).toBe(19 * HOUR);
+  });
+
+  it('never asks for a timer of zero on the boundary itself', () => {
+    expect(msUntilDayLabelChanges(at('2026-08-10T00:00:00'))).toBeGreaterThan(0);
   });
 });

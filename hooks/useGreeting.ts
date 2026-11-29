@@ -9,7 +9,7 @@ import { greetingFor, msUntilGreetingChanges } from '../utils/time';
  * render and left there, the greeting would still read "Good afternoon" when the phone is
  * picked up at half ten to wind down — which is the hour this whole app is for.
  *
- * Two things move it on. A timer to the next of noon, six or midnight, for a screen left
+ * Two things move it on. A timer to the next of five, noon, six or midnight, for a screen left
  * open across one of them; and coming back into the app, because timers are not to be
  * relied on while it is away and being picked up again is the case that actually matters.
  */

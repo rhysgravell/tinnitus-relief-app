@@ -160,6 +160,28 @@ export function relativeDayLabel(when: Date, now: Date): string {
 }
 
 /**
+ * How long until `relativeDayLabel` could answer differently for any session: the next of
+ * five, where the night turns over, or midnight, where the calendar day the vague tail
+ * counts in turns over.
+ *
+ * The resume card sits on Sounds, which is a tab and never remounts, so a label worked out
+ * once would go on saying "Earlier tonight" into the next evening.
+ */
+export function msUntilDayLabelChanges(now: Date): number {
+  const next = new Date(now);
+  next.setMinutes(0, 0, 0);
+
+  if (now.getHours() < NIGHT_UNTIL_HOUR) {
+    next.setHours(NIGHT_UNTIL_HOUR);
+  } else {
+    next.setHours(0);
+    next.setDate(next.getDate() + 1);
+  }
+
+  return Math.max(MIN_GREETING_DELAY_MS, next.getTime() - now.getTime());
+}
+
+/**
  * Whether a session ran in the night part of its night rather than in the daylight part —
  * the evening, or the small hours before the turnover. It decides "night" against "day"
  * wording; which night it was is `nightAnchor`'s business.
