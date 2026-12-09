@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { TABS, TabBar } from './TabBar';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { COLORS, FONT, LAYOUT } from '../theme/tokens';

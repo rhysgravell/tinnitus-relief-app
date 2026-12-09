@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { Text } from './Text';
 import { TabGlyph } from './TabGlyph';
 import type { TabGlyphName } from './TabGlyph';
