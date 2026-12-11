@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import type { AppStateStatus } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import CheckInScreen from '../../app/(tabs)/check-in';
 import * as checkIns from '../../store/checkIns';
@@ -234,6 +236,34 @@ describe('Check-in screen', () => {
     // Morning, not midnight: at 00:30 the screen is still answering for the same night.
     jest.setSystemTime(new Date(2026, 7, 15, 9, 0));
     await refocus();
+
+    expect(screen.getByText('Save today')).toBeTruthy();
+    expect(screen.getByLabelText('Level 2 of 5').props.accessibilityState).toMatchObject({
+      selected: false,
+    });
+  });
+
+  it('starts a fresh day on the way back into the app, the next morning', async () => {
+    // Left on this tab after the evening's check-in and picked up after breakfast. A tab
+    // gets no focus event for that, so without listening for the app coming back the
+    // button went on saying "Saved" over last night's answers.
+    let listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
+      const listener = handler as (state: AppStateStatus) => void;
+      listeners.push(listener);
+      return {
+        remove: () => {
+          listeners = listeners.filter((entry) => entry !== listener);
+        },
+      } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+
+    history([entry('2026-08-14', 2)]);
+    await renderScreen();
+    expect(screen.getByText('Saved')).toBeTruthy();
+
+    jest.setSystemTime(new Date(2026, 7, 15, 9, 0));
+    await act(async () => listeners.forEach((listener) => listener('active')));
 
     expect(screen.getByText('Save today')).toBeTruthy();
     expect(screen.getByLabelText('Level 2 of 5').props.accessibilityState).toMatchObject({
