@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { LoudnessScale } from '../../components/LoudnessScale';
@@ -38,9 +38,19 @@ export default function CheckInScreen() {
 
   // The first read, and every one after it. A screen left open overnight is showing
   // yesterday, so coming back to it re-reads the date as well as the history.
+  //
+  // Coming back to the app counts too. A tab gets no focus event when the app returns from
+  // the background, and leaving the phone on this screen after the evening's check-in is
+  // the usual way to arrive at it the next morning: still saying "Saved", over last
+  // night's answers, for a day nobody has logged. It listens only while this tab is showing:
+  // from any other tab, switching back here re-reads anyway.
   useFocusEffect(
     useCallback(() => {
       void refresh();
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') void refresh();
+      });
+      return () => subscription.remove();
     }, [refresh])
   );
 
