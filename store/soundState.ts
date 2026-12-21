@@ -88,20 +88,29 @@ export async function migrateFavourites(): Promise<void> {
   await removeKey(LEGACY_FAVOURITES_KEY);
 }
 
+/** How a session was set up when it ended. */
+export type SessionSetup = { volume: number; timerMinutes: number | null };
+
 /**
- * Remembers how the session was set up so the next launch resumes exactly there, and
- * counts the session for the "14 sessions" context line on Saved.
+ * A sound's state once a session on it has finished. Shared with the provider, which makes
+ * the same change in memory, so what is on screen and what is stored cannot disagree.
  */
-export async function recordSession(
-  id: string,
-  settings: { volume: number; timerMinutes: number | null }
-): Promise<SoundState> {
-  const states = await change(id, ({ sessionCount }) => ({
-    lastVolume: settings.volume,
-    lastTimerMinutes: settings.timerMinutes,
-    // Counted off the stored value inside the update, so two sessions landing together
-    // count two rather than both counting the same one.
-    sessionCount: sessionCount + 1,
-  }));
+export function afterSession(state: SoundState, setup: SessionSetup): SoundState {
+  return {
+    ...state,
+    lastVolume: setup.volume,
+    lastTimerMinutes: setup.timerMinutes,
+    sessionCount: state.sessionCount + 1,
+  };
+}
+
+/**
+ * Remembers how the session was set up so the next one resumes exactly there, and counts
+ * the session for the "14 sessions" context line on Saved.
+ */
+export async function recordSession(id: string, setup: SessionSetup): Promise<SoundState> {
+  // Counted off the stored value inside the update, so two sessions landing together count
+  // two rather than both counting the same one.
+  const states = await change(id, (current) => afterSession(current, setup));
   return states[id];
 }

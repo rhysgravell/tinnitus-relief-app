@@ -5,7 +5,7 @@ import * as store from '../store/soundState';
 
 /** A probe that reports the context back through the tree. */
 function Probe({ id = 'underwater' }: { id?: string }) {
-  const { ready, stateFor, toggleSaved, refresh } = useSoundStates();
+  const { ready, stateFor, toggleSaved, recordSession, refresh } = useSoundStates();
 
   return (
     <>
@@ -15,6 +15,12 @@ function Probe({ id = 'underwater' }: { id?: string }) {
       <Text testID="sessions">{String(stateFor(id).sessionCount)}</Text>
       <Pressable testID="toggle" onPress={() => toggleSaved(id)}>
         <Text>toggle</Text>
+      </Pressable>
+      <Pressable
+        testID="record"
+        onPress={() => recordSession(id, { volume: 0.2, timerMinutes: 15 })}
+      >
+        <Text>record</Text>
       </Pressable>
       <Pressable testID="refresh" onPress={() => refresh()}>
         <Text>refresh</Text>
@@ -104,9 +110,52 @@ describe('SoundStateProvider', () => {
     await waitFor(() => expect(store.toggleSaved).toHaveBeenCalledWith('underwater'));
   });
 
-  it('picks up what another screen wrote when asked to refresh', async () => {
-    // The session records its count and timer straight to storage as it closes, so a
-    // screen showing those numbers has to ask for them again.
+  it('shows a finished session at once, and keeps it when the write fails', async () => {
+    jest.spyOn(store, 'getSoundStates').mockResolvedValue({
+      underwater: { ...store.DEFAULT_SOUND_STATE, saved: true, sessionCount: 3 },
+    });
+    jest.spyOn(store, 'recordSession').mockRejectedValue(new Error('disk full'));
+    render(
+      <SoundStateProvider>
+        <Probe />
+      </SoundStateProvider>
+    );
+    await waitFor(() => expect(value('ready')).toBe('true'));
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('record'));
+    });
+
+    expect(store.recordSession).toHaveBeenCalledWith('underwater', {
+      volume: 0.2,
+      timerMinutes: 15,
+    });
+    expect(value('sessions')).toBe('4');
+    expect(value('timer')).toBe('15');
+    expect(value('saved')).toBe('true');
+  });
+
+  it('does not let a refresh undo a session whose write is still in the air', async () => {
+    // Closing a session onto Saved does exactly this: the write and the focus read overlap.
+    const read = jest.spyOn(store, 'getSoundStates').mockResolvedValue({});
+    jest.spyOn(store, 'recordSession').mockReturnValue(new Promise<store.SoundState>(() => {}));
+    render(
+      <SoundStateProvider>
+        <Probe />
+      </SoundStateProvider>
+    );
+    await waitFor(() => expect(value('ready')).toBe('true'));
+
+    fireEvent.press(screen.getByTestId('record'));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('refresh'));
+    });
+
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(value('sessions')).toBe('1');
+  });
+
+  it('picks up what storage holds when asked to refresh', async () => {
     const read = jest.spyOn(store, 'getSoundStates').mockResolvedValue({});
     render(
       <SoundStateProvider>

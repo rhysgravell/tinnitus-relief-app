@@ -1,20 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSettings } from './SettingsContext';
+import { useSoundStates } from './SoundStateContext';
 import { useCountdownClock } from '../hooks/useCountdownClock';
 import { useSessionAudio } from '../hooks/useSessionAudio';
 import { useSessionSetup } from '../hooks/useSessionSetup';
 import { addSession } from '../store/sessions';
 import { DEFAULT_SETTINGS } from '../store/settings';
-import { recordSession } from '../store/soundState';
 import { findSound, isPlayable } from '../store/sounds';
 import type { Sound } from '../store/sounds';
 import { wholeMinutes } from '../utils/duration';
 
 /**
- * Swallows a failed write. Both of these run as the sound is let go, with nothing on screen
- * left to tell, and one entry missing from the log is a smaller loss than a rejection
- * nobody is listening for.
+ * Swallows a failed write to the log. It runs as the sound is let go, with nothing on
+ * screen left to tell, and one entry missing is a smaller loss than a rejection nobody is
+ * listening for.
  */
 function ignoreFailure() {}
 
@@ -91,6 +91,7 @@ type LoadedProps = {
 
 function LoadedSound({ soundId, open, stop, children }: LoadedProps) {
   const { settings } = useSettings();
+  const { recordSession } = useSoundStates();
   const sound = (soundId ? findSound(soundId) : undefined) ?? null;
   /** One sound in the catalogue is still waiting on its recording. */
   const playable = sound !== null && isPlayable(sound);
@@ -176,14 +177,14 @@ function LoadedSound({ soundId, open, stop, children }: LoadedProps) {
     if (!id || elapsed < MINIMUM_RECORDED_SECONDS || elapsed === recordedAtRef.current) return;
 
     recordedAtRef.current = elapsed;
-    void recordSession(id, { volume: level, timerMinutes: timer }).catch(ignoreFailure);
+    void recordSession(id, { volume: level, timerMinutes: timer });
     void addSession({
       soundId: id,
       endedAt: new Date(stoppedAtRef.current ?? Date.now()).toISOString(),
       durationMinutes: wholeMinutes(elapsed),
       timerMinutes: timer,
     }).catch(ignoreFailure);
-  }, [sound?.id]);
+  }, [sound?.id, recordSession]);
 
   useEffect(() => {
     // A timer running out is the end of the session, so it goes in the log then and there.

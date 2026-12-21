@@ -236,6 +236,24 @@ describe('PlaybackProvider', () => {
     expect(value('timer')).toBe(String(DEFAULT_SETTINGS.defaultTimerMinutes));
   });
 
+  it('opens a sound again at the volume and timer it was just left on', async () => {
+    // Turned down, closed, then opened again without a relaunch in between. The storage
+    // read is still the one from launch, so only the copy in memory can answer this.
+    await renderPlayback();
+    fireEvent.press(screen.getByTestId('open-underwater'));
+    fireEvent.press(screen.getByTestId('quieter'));
+    fireEvent.press(screen.getByTestId('shorter'));
+    advance(MINUTE);
+    fireEvent.press(screen.getByTestId('stop'));
+
+    fireEvent.press(screen.getByTestId('open-underwater'));
+
+    expect(value('elapsed')).toBe('0');
+    expect(value('volume')).toBe('0.15');
+    expect(value('timer')).toBe('15');
+    expect(player().volume).toBe(0.15);
+  });
+
   it('says a sound with no recording is silent rather than pretending to play it', async () => {
     await renderPlayback();
     fireEvent.press(screen.getByTestId('open-rain'));

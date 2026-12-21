@@ -22,8 +22,8 @@ export default function SavedScreen() {
   const { colors } = useTheme();
   const { states, ready, refresh } = useSoundStates();
 
-  // The session writes its count and timer to storage as it closes, without going through
-  // the context, so those numbers are stale here until they are read again.
+  // A star or a finished session shows here before its write lands, and a failed write is
+  // never reported, so each visit checks the list against what was actually stored.
   useFocusEffect(
     useCallback(() => {
       void refresh();

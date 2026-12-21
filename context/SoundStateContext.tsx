@@ -10,11 +10,13 @@ import {
 import type { ReactNode } from 'react';
 import {
   DEFAULT_SOUND_STATE,
+  afterSession,
   getSoundStates,
   migrateFavourites,
+  recordSession as persistSession,
   toggleSaved as persistSaved,
 } from '../store/soundState';
-import type { SoundState, SoundStates } from '../store/soundState';
+import type { SessionSetup, SoundState, SoundStates } from '../store/soundState';
 
 type SoundStateContextValue = {
   /** Only sounds the user has touched appear here; the rest fall back to the defaults. */
@@ -23,9 +25,10 @@ type SoundStateContextValue = {
   ready: boolean;
   stateFor: (id: string) => SoundState;
   toggleSaved: (id: string) => Promise<void>;
+  /** Remembers a finished session's volume and timer, and counts it. */
+  recordSession: (id: string, setup: SessionSetup) => Promise<void>;
   /**
-   * Re-reads storage. The session writes its counts and timers on the way out without
-   * going through here, so a screen that shows them asks for a fresh read on focus.
+   * Re-reads storage, which is what puts right anything shown here whose write did not land.
    */
   refresh: () => Promise<void>;
 };
@@ -68,10 +71,10 @@ export function SoundStateProvider({ children }: { children: ReactNode }) {
     [states]
   );
 
-  /** Toggles whose write has not landed yet. Read by `refresh` — see below. */
+  /** Changes whose write has not landed yet. Read by `refresh` — see below. */
   const writing = useRef(0);
-  /** Every toggle ever made here, counted. Also read by `refresh` — see below. */
-  const toggles = useRef(0);
+  /** Every change ever made here, counted. Also read by `refresh` — see below. */
+  const changes = useRef(0);
 
   const toggleSaved = useCallback(async (id: string) => {
     // Flipped in memory first so the star answers the tap rather than the disk. The store
@@ -81,7 +84,7 @@ export function SoundStateProvider({ children }: { children: ReactNode }) {
       [id]: { ...DEFAULT_SOUND_STATE, ...current[id], saved: !current[id]?.saved },
     }));
     writing.current += 1;
-    toggles.current += 1;
+    changes.current += 1;
     try {
       await persistSaved(id);
     } catch {
@@ -92,24 +95,44 @@ export function SoundStateProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const recordSession = useCallback(async (id: string, setup: SessionSetup) => {
+    // In memory as well as on disk, because the next session opens from this copy. Written
+    // to storage alone, a sound turned down and closed came back at its old volume when it
+    // was opened again — louder, and at night.
+    setStates((current) => ({
+      ...current,
+      [id]: afterSession({ ...DEFAULT_SOUND_STATE, ...current[id] }, setup),
+    }));
+    writing.current += 1;
+    changes.current += 1;
+    try {
+      await persistSession(id, setup);
+    } catch {
+      // The sound has already been let go, so there is nobody to tell.
+    } finally {
+      writing.current -= 1;
+    }
+  }, []);
+
   const refresh = useCallback(async () => {
-    const before = toggles.current;
+    const before = changes.current;
     const stored = await getSoundStates();
     // A star tapped while this read was in the air is not in what came back, and the tap
     // is the newer truth of the two — so the read is dropped rather than allowed to undo
-    // it. Whatever it would have brought arrives on the next focus instead.
+    // it. Whatever it would have brought arrives on the next focus instead. The same goes
+    // for a session recorded meanwhile.
     //
     // Two things to notice, not one. A write still in flight is the obvious case; a tap
     // whose write began and finished inside the read is the quiet one — nothing is in
     // flight by the time the read lands, but the value it carries was fetched before the
     // tap and would put the star back.
-    if (writing.current > 0 || toggles.current !== before) return;
+    if (writing.current > 0 || changes.current !== before) return;
     setStates(stored);
   }, []);
 
   const value = useMemo<SoundStateContextValue>(
-    () => ({ states, ready, stateFor, toggleSaved, refresh }),
-    [states, ready, stateFor, toggleSaved, refresh]
+    () => ({ states, ready, stateFor, toggleSaved, recordSession, refresh }),
+    [states, ready, stateFor, toggleSaved, recordSession, refresh]
   );
 
   return <SoundStateContext.Provider value={value}>{children}</SoundStateContext.Provider>;
