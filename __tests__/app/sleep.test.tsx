@@ -172,6 +172,31 @@ describe('Sleep screen', () => {
     expect(screen.getByText('15 min · Evening Forest')).toBeTruthy();
   });
 
+  it('follows a wind-down changed in Settings once it is back in view', async () => {
+    // Settings sets the same reminder through its own copy of the hook, and Sleep stays
+    // mounted underneath, so coming back to this tab is the moment to look again.
+    const focusEffects = new Set<() => void>();
+    jest.mocked(useFocusEffect).mockImplementation((effect) => {
+      focusEffects.add(effect as () => void);
+      useEffect(() => effect(), [effect]);
+    });
+    await renderScreen();
+    expect(screen.getByText('Wind-down at 22:30')).toBeTruthy();
+    expect(reminder().props.accessibilityState).toMatchObject({ checked: false });
+
+    jest.mocked(settings.getSettings).mockResolvedValue({
+      ...DEFAULT_SETTINGS,
+      windDownEnabled: true,
+      windDownTime: '21:00',
+    });
+    await act(async () => {
+      focusEffects.forEach((effect) => effect());
+    });
+
+    expect(screen.getByText('Wind-down at 21:00')).toBeTruthy();
+    expect(reminder().props.accessibilityState).toMatchObject({ checked: true });
+  });
+
   it('starts tonight from the card', async () => {
     jest.mocked(sessions.getLastSession).mockResolvedValue(lastSession);
     await renderScreen();

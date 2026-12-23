@@ -349,4 +349,37 @@ describe('checking what the OS will actually do', () => {
 
     expect(reminders.reminderState).not.toHaveBeenCalled();
   });
+
+  it('picks up a change made elsewhere when asked to look again', async () => {
+    // Sleep keeps its copy of the hook mounted while Settings changes the same reminder
+    // through another one.
+    const { result } = await setup();
+    expect(result.current.enabled).toBe(false);
+
+    stored({ windDownEnabled: true, windDownTime: '21:00' });
+    await act(async () => {
+      result.current.reload();
+    });
+
+    expect(result.current.enabled).toBe(true);
+    expect(result.current.at).toEqual({ hour: 21, minute: 0 });
+    // Only read: whoever changed it already settled it with the OS.
+    expect(reminders.scheduleReminder).not.toHaveBeenCalled();
+  });
+
+  it('drops an old refusal once the stored reminder is on again', async () => {
+    jest.mocked(reminders.scheduleReminder).mockResolvedValue('denied');
+    const { result } = await setup();
+    await act(async () => {
+      result.current.setEnabled(true);
+    });
+    expect(result.current.denied).toBe(true);
+
+    stored({ windDownEnabled: true });
+    await act(async () => {
+      result.current.reload();
+    });
+
+    expect(result.current.denied).toBe(false);
+  });
 });

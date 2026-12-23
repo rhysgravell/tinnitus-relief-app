@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { BreathingExercise } from '../../components/BreathingExercise';
 import { OutlineButton } from '../../components/OutlineButton';
 import { RoutineStep } from '../../components/RoutineStep';
@@ -41,6 +41,17 @@ function Sleep() {
   const { states } = useSoundStates();
   const { session } = useLastSession();
   const windDown = useReminder('windDown');
+  // Sleep is a tab and stays mounted, so a wind-down time or switch changed in Settings
+  // would otherwise sit unseen on the Tonight card until the app was relaunched. The first
+  // focus is skipped: it is the mount, which has just read the setting.
+  const { reload: reloadWindDown } = windDown;
+  const focusedBefore = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedBefore.current) reloadWindDown();
+      focusedBefore.current = true;
+    }, [reloadWindDown])
+  );
   // From the provider rather than a read of its own: this is a tab, so it stays mounted,
   // and a default timer changed in Settings has to reach the card rather than wait for a
   // relaunch.
