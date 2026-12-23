@@ -24,6 +24,11 @@ export type Reminder = {
    * Null turns it off and keeps the time, so switching it back on remembers the choice.
    */
   chooseTime: (at: TimeOfDay | null) => void;
+  /**
+   * Reads the stored setting again. For a screen that stays mounted while the reminder is
+   * changed somewhere else — Sleep is a tab, and the same reminder is set in Settings.
+   */
+  reload: () => void;
 };
 
 /**
@@ -87,6 +92,22 @@ export function useReminder(kind: ReminderKind): Reminder {
     },
     [kind]
   );
+
+  /**
+   * The stored setting, read again without asking the OS. Whichever screen changed it
+   * already settled it with the OS before writing, so what is stored is what will happen.
+   */
+  const reload = useCallback(() => {
+    getSettings()
+      .then((settings) => {
+        const stored = reminderSetting(settings, kind);
+        setEnabled(stored.enabled);
+        setAt(stored.at);
+        // On means the OS took it, so any blame from before no longer applies.
+        if (stored.enabled) setDenied(false);
+      })
+      .catch(ignoreFailure);
+  }, [kind]);
 
   useEffect(() => {
     let active = true;
@@ -154,5 +175,5 @@ export function useReminder(kind: ReminderKind): Reminder {
     [apply, at]
   );
 
-  return { enabled, at, ready, denied, setEnabled: change, chooseTime };
+  return { enabled, at, ready, denied, setEnabled: change, chooseTime, reload };
 }
