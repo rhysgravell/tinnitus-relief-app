@@ -38,8 +38,8 @@ export default function SleepRoute() {
 
 function Sleep() {
   const router = useRouter();
-  const { states } = useSoundStates();
-  const { session } = useLastSession();
+  const { states, ready: statesReady } = useSoundStates();
+  const { session, loaded: sessionLoaded } = useLastSession();
   const windDown = useReminder('windDown');
   // Sleep is a tab and stays mounted, so a wind-down time or switch changed in Settings
   // would otherwise sit unseen on the Tonight card until the app was relaunched. The first
@@ -68,10 +68,11 @@ function Sleep() {
   /**
    * The card is held back until everything it states has been read. Rendering early would
    * put "Wind-down at " on screen with nothing after it, and then change the length under
-   * the reader as the default timer arrived.
+   * the reader as the default timer arrived — or the sound, as last night's session and the
+   * saved sounds arrived after the fallback had already been named.
    */
   const at = windDown.ready ? windDown.at : null;
-  const ready = at !== null && settings !== null;
+  const ready = at !== null && settings !== null && sessionLoaded && statesReady;
 
   return (
     <ScreenBackground gradientStop={GRADIENT_STOP}>
