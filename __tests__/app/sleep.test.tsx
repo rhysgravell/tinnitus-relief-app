@@ -111,6 +111,21 @@ describe('Sleep screen', () => {
     expect(screen.getByText('Dim the lights')).toBeTruthy();
   });
 
+  it('holds the card back until last night\'s session has been read', async () => {
+    // Shown early, the card names a fallback sound and then swaps it for last night's.
+    jest.mocked(sessions.getLastSession).mockReturnValue(new Promise(() => {}));
+    await renderScreen();
+    expect(screen.queryByTestId('tonight-card')).toBeNull();
+  });
+
+  it('holds the card back until the saved sounds have been read', async () => {
+    // With no session to go on, the saved sound the user reaches for most is the answer —
+    // so the first playable sound must not stand in for it while the read is in the air.
+    jest.mocked(soundState.getSoundStates).mockReturnValue(new Promise(() => {}));
+    await renderScreen();
+    expect(screen.queryByTestId('tonight-card')).toBeNull();
+  });
+
   it('opens with the screen title and what it is for', async () => {
     await renderScreen();
     expect(screen.getByRole('heading', { name: 'Sleep' })).toBeTruthy();
