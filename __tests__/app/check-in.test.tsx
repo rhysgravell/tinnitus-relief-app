@@ -93,6 +93,18 @@ describe('Check-in screen', () => {
     expect(screen.getByText('Thirty seconds, once a day')).toBeTruthy();
   });
 
+  it('holds the questions back until the history has been read', async () => {
+    // Shown early, a day already logged opens blank and fills itself in, and a level
+    // tapped in between is replaced by the read when it lands.
+    jest.spyOn(checkIns, 'getCheckIns').mockReturnValue(new Promise(() => {}));
+    await renderScreen();
+
+    expect(screen.queryByText('How loud was the ringing?')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Save today$/ })).toBeNull();
+    // The heading comes off the clock, so it does not wait.
+    expect(screen.getByRole('heading', { name: 'How was today?' })).toBeTruthy();
+  });
+
   it('asks about the ringing before it asks about the mood', async () => {
     // Loudness is the thing that actually changes, so it leads.
     await renderScreen();
