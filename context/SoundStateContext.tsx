@@ -46,6 +46,8 @@ const SoundStateContext = createContext<SoundStateContextValue | null>(null);
 export function SoundStateProvider({ children }: { children: ReactNode }) {
   const [states, setStates] = useState<SoundStates>({});
   const [ready, setReady] = useState(false);
+  /** `ready`, for the callbacks below, which are made once and would otherwise see false. */
+  const readyRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -59,6 +61,7 @@ export function SoundStateProvider({ children }: { children: ReactNode }) {
       .then((stored) => {
         if (!active) return;
         setStates(stored);
+        readyRef.current = true;
         setReady(true);
       });
     return () => {
@@ -77,6 +80,12 @@ export function SoundStateProvider({ children }: { children: ReactNode }) {
   const changes = useRef(0);
 
   const toggleSaved = useCallback(async (id: string) => {
+    // Not before the first read has landed. Until then the star on screen is a guess, and
+    // the read would land on top of the tap: the star going back to what it was in memory,
+    // while on disk — where the flip is made from the stored value, not the guess — it had
+    // moved. The stars are left enabled rather than disabled: on Sounds a disabled star
+    // passes the touch to the card under it, and opening a session is not what was asked.
+    if (!readyRef.current) return;
     // Flipped in memory first so the star answers the tap rather than the disk. The store
     // derives the same flip from the same stored value, so the two agree.
     setStates((current) => ({
