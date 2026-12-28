@@ -66,23 +66,29 @@ export default function CheckInScreen() {
         {/* "How was last night?" before 5am, which is the night the entry files under. */}
         <ScreenHeader title={checkInQuestion(day)} subtitle="Thirty seconds, once a day" />
 
-        <View style={styles.form}>
-          <QuestionCard testID="loudness-card" question="How loud was the ringing?">
-            <LoudnessScale value={draft.loudness} onChange={setLoudness} />
-          </QuestionCard>
+        {/* Nothing until the read lands. Shown early, a day already logged opens as a blank
+            form that then fills itself in — and an answer tapped in that gap is thrown away
+            when the read replaces it, since the read is what the draft is seeded from. The
+            heading is the clock's, so it is there from the first frame. */}
+        {ready ? (
+          <View style={styles.form}>
+            <QuestionCard testID="loudness-card" question="How loud was the ringing?">
+              <LoudnessScale value={draft.loudness} onChange={setLoudness} />
+            </QuestionCard>
 
-          <QuestionCard testID="mood-card" question="And how did you feel?" gap={SPACE.s12}>
-            <MoodChips value={draft.mood} onChange={setMood} />
-          </QuestionCard>
+            <QuestionCard testID="mood-card" question="And how did you feel?" gap={SPACE.s12}>
+              <MoodChips value={draft.mood} onChange={setMood} />
+            </QuestionCard>
 
-          <PrimaryButton
-            label={saveLabel(status, day)}
-            onPress={save}
-            // Off both when there is nothing to save and when there is nothing left to
-            // save, which is what tells the user the last tap landed.
-            disabled={status === 'incomplete' || status === 'saved'}
-          />
-        </View>
+            <PrimaryButton
+              label={saveLabel(status, day)}
+              onPress={save}
+              // Off both when there is nothing to save and when there is nothing left to
+              // save, which is what tells the user the last tap landed.
+              disabled={status === 'incomplete' || status === 'saved'}
+            />
+          </View>
+        ) : null}
 
         <View style={styles.trend}>
           <View style={styles.trendHeader}>
