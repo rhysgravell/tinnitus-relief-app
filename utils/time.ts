@@ -155,7 +155,11 @@ export function relativeDayLabel(when: Date, now: Date): string {
 
   // Further back the wording goes vague, and by then days are what a person counts in —
   // nights would call something two and a half days old "3 days ago".
-  const days = wholeDaysBetween(when, now);
+  // Counted in calendar days, but never fewer than two: this is past "Last night" and
+  // "Yesterday" already. A session at 1am files under the night before, so two nights back
+  // can be one calendar day back — which read "1 days ago", a step behind the label it
+  // had worn the day before.
+  const days = Math.max(2, wholeDaysBetween(when, now));
   return days < 7 ? `${days} days ago` : 'Over a week ago';
 }
 
