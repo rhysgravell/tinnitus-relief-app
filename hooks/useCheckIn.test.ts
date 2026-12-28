@@ -110,6 +110,32 @@ describe('useCheckIn', () => {
     expect(result.current.entries).toEqual([{ date: '2026-08-14', loudness: 3, mood: 'low' }]);
   });
 
+  it('keeps a save that lands while a refresh is still reading', async () => {
+    // Back into the app, which re-reads, and the day logged before that read comes back.
+    const { result } = await setup();
+    let land: (entries: CheckIn[]) => void = () => {};
+    jest
+      .mocked(checkIns.getCheckIns)
+      .mockReturnValueOnce(new Promise((resolve) => (land = resolve)));
+
+    let reading: Promise<void> = Promise.resolve();
+    act(() => {
+      reading = result.current.refresh();
+    });
+    act(() => result.current.setLoudness(2));
+    act(() => result.current.setMood('calm'));
+    await act(async () => result.current.save());
+    expect(result.current.status).toBe('saved');
+
+    // The read was taken before the save, so it has no entry for today.
+    await act(async () => {
+      land([]);
+      await reading;
+    });
+    expect(result.current.status).toBe('saved');
+    expect(result.current.entries).toEqual([logged]);
+  });
+
   it('goes back to changed as soon as an answer is edited again', async () => {
     history([logged]);
     const { result } = await setup();

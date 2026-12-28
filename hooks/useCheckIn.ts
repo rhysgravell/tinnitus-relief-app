@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   checkInDay,
   draftFrom,
@@ -64,6 +64,8 @@ export function useCheckIn(): UseCheckIn {
   // Read off the clock rather than out of storage, so the heading has something to say on
   // the first frame — it is the screen's title, and would otherwise open blank.
   const [day, setDay] = useState<CheckInDay>(checkInDay);
+  /** Saves made so far, counted, so a read can tell whether one happened while it was out. */
+  const saves = useRef(0);
 
   const refresh = useCallback(async () => {
     // One reading of the clock for both, so the day the screen names and the date it
@@ -77,9 +79,15 @@ export function useCheckIn(): UseCheckIn {
 
     // Both at once: the sentence under the chart is written from the two together, and
     // reading them one after the other would put it on screen twice.
+    const before = saves.current;
     const [stored, sessions] = await Promise.all([getCheckIns(), getSessions()]);
-    setEntries(stored);
     setNights(sessionNights(sessions));
+    // A save made while this read was out is not in what came back, and the save is the
+    // newer truth: kept, the read would take the entry out of the history the button
+    // reads, and "Saved" would go back to offering to save. Dropped instead; the next
+    // focus reads again.
+    if (saves.current !== before) return;
+    setEntries(stored);
 
     // An answer half-given is left alone on the way back to the screen, but not carried
     // across the 5am turnover: it was about the night before.
@@ -106,6 +114,7 @@ export function useCheckIn(): UseCheckIn {
     // before the turnover, and the entry belongs to the night it is being written on.
     const now = new Date();
     const date = nightDate(now);
+    saves.current += 1;
     setAnswer({ date, draft });
     // And the wording with it, so a save that crosses the turnover does not leave the
     // button naming the night it has just stopped writing to.
