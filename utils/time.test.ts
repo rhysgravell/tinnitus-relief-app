@@ -197,6 +197,13 @@ describe('relativeDayLabel', () => {
     expect(relativeDayLabel(at('2026-08-08T14:00:00'), now)).toBe('Yesterday');
   });
 
+  it('never counts back fewer days than the night it ran in', () => {
+    // 1am on the 8th is the night of the 7th. Read on the 9th that is two nights back, but
+    // only one calendar day — and the card said "1 days ago", the morning after it had
+    // said "Last night".
+    expect(relativeDayLabel(at('2026-08-08T01:00:00'), now)).toBe('2 days ago');
+  });
+
   it('counts the days for anything in the last week', () => {
     expect(relativeDayLabel(at('2026-08-06T22:00:00'), now)).toBe('3 days ago');
   });
