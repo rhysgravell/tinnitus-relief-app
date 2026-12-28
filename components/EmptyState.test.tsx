@@ -35,6 +35,12 @@ describe('EmptyState', () => {
     expect(screen.getByText('☆')).toBeTruthy();
   });
 
+  it('keeps the glyph out of what a screen reader stops on', () => {
+    // The title says what is missing; the glyph is the drawing beside it.
+    renderState();
+    expect(screen.getByText('☆').props.accessible).toBe(false);
+  });
+
   it('offers a way out when there is one', () => {
     renderState({ label: 'Browse sounds', onPress });
     fireEvent.press(screen.getByRole('button', { name: 'Browse sounds' }));

@@ -50,7 +50,11 @@ export function VolumeSlider({ value, onChange, hint }: Props) {
           // is the brightest thing in the row.
           thumbTintColor={colors.text}
         />
-        <RNText style={[styles.loudGlyph, { color: colors.textMuted }]}>◉</RNText>
+        {/* Drawn, not said: the slider is already named "Volume", and a screen reader would
+            otherwise stop here to read the glyph's Unicode name. */}
+        <RNText style={[styles.loudGlyph, { color: colors.textMuted }]} accessible={false}>
+          ◉
+        </RNText>
       </View>
       {hint ? (
         <Text variant="meta" tone="faint" style={styles.hint}>
