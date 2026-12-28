@@ -94,6 +94,37 @@ describe('SoundStateProvider', () => {
     expect(value('saved')).toBe('true');
   });
 
+  it('ignores a star tapped before the first read has landed', async () => {
+    // The read would land on top of the tap and put the star back, while the write it set
+    // off had flipped the stored value — which the screen had not yet shown.
+    let land: (states: store.SoundStates) => void = () => {};
+    jest
+      .spyOn(store, 'getSoundStates')
+      .mockReturnValue(new Promise((resolve) => (land = resolve)));
+    const persist = jest.spyOn(store, 'toggleSaved').mockResolvedValue(true);
+    render(
+      <SoundStateProvider>
+        <Probe />
+      </SoundStateProvider>
+    );
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('toggle'));
+    });
+    expect(value('saved')).toBe('false');
+    expect(persist).not.toHaveBeenCalled();
+
+    await act(async () => land({ underwater: { ...store.DEFAULT_SOUND_STATE, saved: true } }));
+    expect(value('saved')).toBe('true');
+
+    // And from then on the star answers as usual.
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('toggle'));
+    });
+    expect(value('saved')).toBe('false');
+    expect(persist).toHaveBeenCalledWith('underwater');
+  });
+
   it('persists the toggle', async () => {
     jest.spyOn(store, 'getSoundStates').mockResolvedValue({});
     jest.spyOn(store, 'toggleSaved').mockResolvedValue(true);
