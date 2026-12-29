@@ -35,7 +35,11 @@ export function EmptyState({ glyph, title, body, action, testID }: Props) {
       {/* A dashed border with a radius renders solid on some Android versions. It degrades
           to a plain ring there, which is a fair enough second best. */}
       <View style={[styles.ring, { borderColor: colors.borderStrong }]}>
-        <RNText style={[styles.glyph, { color: colors.textSubtle }]}>{glyph}</RNText>
+        {/* Decoration: the title says what is missing. Read out, it would open the screen on
+            the glyph's Unicode name — "white star" — before "Nothing saved yet". */}
+        <RNText style={[styles.glyph, { color: colors.textSubtle }]} accessible={false}>
+          {glyph}
+        </RNText>
       </View>
       <Text variant="emptyTitle">{title}</Text>
       <Text tone="muted" style={styles.body}>

@@ -54,6 +54,11 @@ describe('VolumeSlider', () => {
     expect(screen.getByText('◉')).toBeTruthy();
   });
 
+  it('keeps the loud end out of what a screen reader stops on', () => {
+    renderSlider();
+    expect(screen.getByText('◉').props.accessible).toBe(false);
+  });
+
   it('shows guidance under the track when there is some to give', () => {
     renderSlider(0.6, 'Keep it just below the ringing, not over it.');
     expect(screen.getByText('Keep it just below the ringing, not over it.')).toBeTruthy();
